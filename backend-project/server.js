@@ -59,6 +59,8 @@ const seedAdmin = async () => {
         password: 'admin123',
         fullName: 'System Administrator',
         role: 'admin',
+        securityQuestion: 'What was the name of your first pet?',
+        securityAnswer: 'admin',
       });
       console.log('✅ Default admin user created: admin / admin123');
     }

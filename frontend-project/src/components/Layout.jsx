@@ -2,12 +2,15 @@ import { useState } from 'react'
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
+/* All nav items. adminOnly = true means the link is hidden from non-admins. */
 const navItems = [
-  { to: '/dashboard', label: 'Dashboard', icon: '📊' },
-  { to: '/customers', label: 'Customers', icon: '👥' },
-  { to: '/products', label: 'Products', icon: '📦' },
-  { to: '/sales', label: 'Sales', icon: '🛒' },
-  { to: '/reports', label: 'Reports', icon: '📈' },
+  { to: '/dashboard', label: 'Dashboard',  icon: '📊' },
+  { to: '/customers', label: 'Customers',  icon: '👥' },
+  { to: '/products',  label: 'Products',   icon: '📦' },
+  { to: '/sales',     label: 'Sales',      icon: '🛒' },
+  { to: '/reports',   label: 'Reports',    icon: '📈' },
+  { to: '/users',     label: 'Users',      icon: '👤', adminOnly: true },
+  { to: '/settings',  label: 'Settings',   icon: '⚙️' },
 ]
 
 export default function Layout() {
@@ -20,8 +23,12 @@ export default function Layout() {
     navigate('/login')
   }
 
+  /* Filter nav items based on role */
+  const visibleNav = navItems.filter(item => !item.adminOnly || user?.role === 'admin')
+
   return (
     <div className="flex h-screen bg-slate-100 overflow-hidden">
+
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
@@ -30,12 +37,18 @@ export default function Layout() {
         />
       )}
 
-      {/* Sidebar */}
-      <aside className={`fixed lg:static inset-y-0 left-0 z-30 w-64 bg-slate-900 text-white flex flex-col transform transition-transform duration-300 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}>
+      {/* ── Sidebar ──────────────────────────────────────────────────── */}
+      <aside className={`
+        fixed lg:static inset-y-0 left-0 z-30 w-64 bg-slate-900 text-white flex flex-col
+        transform transition-transform duration-300
+        ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0
+      `}>
         {/* Logo */}
-        <div className="p-6 border-b border-slate-700">
+        <div className="p-6 border-b border-slate-700 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-xl font-bold">S</div>
+            <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-xl font-bold shrink-0">
+              S
+            </div>
             <div>
               <h1 className="font-bold text-lg leading-tight">SRMS</h1>
               <p className="text-slate-400 text-xs">SalesPro Ltd</p>
@@ -43,9 +56,9 @@ export default function Layout() {
           </div>
         </div>
 
-        {/* Nav */}
+        {/* Nav links */}
         <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-          {navItems.map(({ to, label, icon }) => (
+          {visibleNav.map(({ to, label, icon, adminOnly }) => (
             <NavLink
               key={to}
               to={to}
@@ -59,15 +72,20 @@ export default function Layout() {
               }
             >
               <span className="text-lg">{icon}</span>
-              {label}
+              <span className="flex-1">{label}</span>
+              {adminOnly && (
+                <span className="text-xs bg-yellow-500/20 text-yellow-400 px-1.5 py-0.5 rounded-md leading-none">
+                  Admin
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>
 
-        {/* User info + logout */}
-        <div className="p-4 border-t border-slate-700">
+        {/* User card + logout */}
+        <div className="p-4 border-t border-slate-700 shrink-0">
           <div className="flex items-center gap-3 mb-3 px-2">
-            <div className="w-9 h-9 bg-blue-500 rounded-full flex items-center justify-center text-sm font-bold uppercase">
+            <div className="w-9 h-9 bg-blue-500 rounded-full flex items-center justify-center text-sm font-bold uppercase shrink-0">
               {user?.username?.[0] || 'U'}
             </div>
             <div className="flex-1 min-w-0">
@@ -84,19 +102,30 @@ export default function Layout() {
         </div>
       </aside>
 
-      {/* Main content */}
+      {/* ── Main area ────────────────────────────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+
         {/* Top bar */}
         <header className="bg-white border-b border-slate-200 px-4 lg:px-6 py-4 flex items-center justify-between shrink-0">
+          {/* Hamburger (mobile) */}
           <button
             className="lg:hidden p-2 rounded-lg hover:bg-slate-100"
             onClick={() => setSidebarOpen(true)}
           >
             <span className="text-xl">☰</span>
           </button>
-          <div className="hidden lg:block">
+
+          {/* Title (desktop) */}
+          <div className="hidden lg:flex items-center gap-2">
             <p className="text-sm text-slate-500">Sales Record Management System</p>
+            {user?.role === 'admin' && (
+              <span className="bg-yellow-100 text-yellow-700 text-xs px-2 py-0.5 rounded-full border border-yellow-200 font-medium">
+                Admin
+              </span>
+            )}
           </div>
+
+          {/* User badge */}
           <div className="flex items-center gap-3">
             <span className="text-sm text-slate-600 hidden sm:block">
               Welcome, <strong>{user?.fullName || user?.username}</strong>

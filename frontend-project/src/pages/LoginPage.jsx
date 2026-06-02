@@ -1,21 +1,37 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
 export default function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [form, setForm] = useState({ username: '', password: '' })
   const [loading, setLoading] = useState(false)
   const [showPass, setShowPass] = useState(false)
+  const [errors, setErrors] = useState({})
 
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
+  // Show banner if redirected after successful registration
+  const justRegistered = location.state?.registered === true
+
+  const handleChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value })
+    setErrors({ ...errors, [e.target.name]: '' })
+  }
+
+  const validate = () => {
+    const errs = {}
+    if (!form.username.trim()) errs.username = 'Username is required'
+    if (!form.password) errs.password = 'Password is required'
+    return errs
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!form.username || !form.password) return
+    const errs = validate()
+    if (Object.keys(errs).length > 0) { setErrors(errs); return }
     setLoading(true)
-    const result = await login(form.username, form.password)
+    const result = await login(form.username.trim(), form.password)
     setLoading(false)
     if (result.success) navigate('/dashboard')
   }
@@ -23,8 +39,19 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        {/* Card */}
         <div className="bg-white/5 backdrop-blur border border-white/10 rounded-3xl p-8 shadow-2xl">
+
+          {/* Success banner after registration */}
+          {justRegistered && (
+            <div className="mb-6 bg-green-600/20 border border-green-500/30 rounded-xl px-4 py-3 flex items-center gap-3">
+              <span className="text-green-400 text-xl">✅</span>
+              <div>
+                <p className="text-green-300 text-sm font-medium">Account created!</p>
+                <p className="text-green-400 text-xs">Please sign in with your new credentials.</p>
+              </div>
+            </div>
+          )}
+
           {/* Logo */}
           <div className="text-center mb-8">
             <div className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center text-3xl font-bold text-white mx-auto mb-4">S</div>
@@ -41,13 +68,18 @@ export default function LoginPage() {
                 value={form.username}
                 onChange={handleChange}
                 placeholder="Enter your username"
-                required
-                className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
+                className={`w-full bg-white/10 border rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-1 transition-all ${errors.username ? 'border-red-400 focus:ring-red-400' : 'border-white/20 focus:border-blue-500 focus:ring-blue-500'}`}
               />
+              {errors.username && <p className="text-red-400 text-xs mt-1">⚠ {errors.username}</p>}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">Password</label>
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-sm font-medium text-slate-300">Password</label>
+                <Link to="/forgot-password" className="text-xs text-orange-400 hover:text-orange-300 transition-colors">
+                  Forgot password?
+                </Link>
+              </div>
               <div className="relative">
                 <input
                   type={showPass ? 'text' : 'password'}
@@ -55,17 +87,17 @@ export default function LoginPage() {
                   value={form.password}
                   onChange={handleChange}
                   placeholder="Enter your password"
-                  required
-                  className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 pr-12 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
+                  className={`w-full bg-white/10 border rounded-xl px-4 py-3 pr-12 text-white placeholder-slate-500 focus:outline-none focus:ring-1 transition-all ${errors.password ? 'border-red-400 focus:ring-red-400' : 'border-white/20 focus:border-blue-500 focus:ring-blue-500'}`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPass(!showPass)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-lg"
                 >
                   {showPass ? '🙈' : '👁️'}
                 </button>
               </div>
+              {errors.password && <p className="text-red-400 text-xs mt-1">⚠ {errors.password}</p>}
             </div>
 
             <button
@@ -82,7 +114,7 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-6 text-center">
+          <div className="mt-6 text-center space-y-3">
             <p className="text-slate-400 text-sm">
               Don't have an account?{' '}
               <Link to="/register" className="text-blue-400 hover:text-blue-300 font-medium">
@@ -91,11 +123,7 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <div className="mt-4 p-3 bg-blue-600/10 border border-blue-500/20 rounded-xl">
-            <p className="text-xs text-blue-300 text-center">
-              Default admin: <strong>admin</strong> / <strong>admin123</strong>
-            </p>
-          </div>
+         
         </div>
 
         <p className="text-center text-slate-600 text-xs mt-6">

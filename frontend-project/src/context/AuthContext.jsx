@@ -35,16 +35,12 @@ export const AuthProvider = ({ children }) => {
     }
   }
 
+  // register does NOT log the user in — they must sign in manually
   const register = async (formData) => {
     try {
       const res = await api.post('/auth/register', formData)
-      const { data } = res.data
-      localStorage.setItem('srms_token', data.token)
-      localStorage.setItem('srms_user', JSON.stringify(data))
-      api.defaults.headers.common['Authorization'] = `Bearer ${data.token}`
-      setUser(data)
-      toast.success('Registration successful! Welcome to SRMS.')
-      return { success: true }
+      toast.success('Account created successfully! Please sign in.')
+      return { success: true, message: res.data.message }
     } catch (err) {
       const msg = err.response?.data?.message || 'Registration failed'
       toast.error(msg)
@@ -60,8 +56,20 @@ export const AuthProvider = ({ children }) => {
     toast.info('You have been logged out.')
   }
 
+  // Update user in context (e.g. after setting security question)
+  const refreshUser = async () => {
+    try {
+      const res = await api.get('/auth/me')
+      const updated = { ...user, ...res.data.data }
+      localStorage.setItem('srms_user', JSON.stringify(updated))
+      setUser(updated)
+    } catch (err) {
+      console.error('Failed to refresh user', err)
+    }
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   )
